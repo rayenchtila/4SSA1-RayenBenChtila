@@ -1,0 +1,78 @@
+# Livraison continue : Spring Boot + MySQL + Angular + Prometheus + Grafana
+# Lancement : docker compose up -d
+# Image Docker : nomprenom-classe-nomprojet (format imposé, en minuscules pour Docker)
+
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: gestionprojets-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: test_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: ${BACKEND_IMAGE:-rayenbenchtila-4ssa1-gestionprojets}:${IMAGE_TAG:-latest}
+    build: ./backend
+    container_name: gestionprojets-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/test_db?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+    ports:
+      - "8089:8080"   # 8080 est déjà utilisé par Jenkins sur la VM
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-rayenbenchtila-4ssa1-gestionprojets-frontend}:${IMAGE_TAG:-latest}
+    build: ./frontend
+    container_name: gestionprojets-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: gestionprojets-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - backend
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: gestionprojets-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  mysql-data:
+  grafana-data:

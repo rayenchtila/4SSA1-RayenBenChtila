@@ -1,229 +1,130 @@
-# DevOps-AppGestionDesProjets
+# Projet DevOps — Gestion des Projets
 
-Ce dépôt contient un projet **Spring Boot** (backend) et **Angular** (frontend) utilisé dans le cadre du module **DevOps**.  
-Il sert de support pratique pour mettre en œuvre un pipeline Jenkins basé sur l'intégration continue (CI) et la livraison continue (CD).
+**Étudiant :** Rayen Ben Chtila — **Classe :** 4SSA1 — **A.U :** 2025-2026
+**Module :** DevOps (ESPRIT) — Travail individuel
 
-L'objectif principal est de permettre aux étudiants de :
-- Configurer un pipeline **SCM** (Source Code Management) avec Jenkins
-- Automatiser le **build** du projet (Maven + npm)
-- Exécuter des **tests unitaires** (si disponibles)
-- Générer un **livrable** déployable
+Chaîne DevOps complète autour d'une application **Spring Boot + Angular + MySQL**, du code source jusqu'à la livraison continue et la supervision.
 
 ---
 
-## 📁 Structure du projet
+## 1. Architecture
 
 ```
-DevOps-AppGestionDesProjets/
-├── backend/          # API REST Spring Boot (Java 17, Maven)
-│   ├── src/
-│   │   └── main/java/tn/esprit/backend/
-│   │       ├── entity/
-│   │       ��── repository/
-│   │       ├── service/
-│   │       └── controller/
-│   └── pom.xml
-├── frontend/         # Application Angular 22 (Node.js, npm)
-│   ├── src/
-│   │   └── app/
-│   │       ��── models/
-│   │       ├── services/
-│   │       ├── components/
-│   │       └── pages/
-│   └── package.json
-└── README.md
+ Développeur ──git push──► GitHub
+                              │  (pollSCM toutes les 5 min)
+                              ▼
+                 ┌──────── Jenkins (VM Ubuntu / Vagrant 192.168.33.10) ────────┐
+                 │ Maven clean/compile → Tests JUnit+Mockito → JaCoCo           │
+                 │ → SonarQube + Quality Gate → JAR                             │
+                 │ → docker build → docker compose up → health check → push Hub │
+                 └──────────────────────────────────────────────────────────────┘
+                              │                                   │
+                              ▼                                   ▼
+            docker compose (VM)                           Docker Hub
+   ┌──────────┬──────────┬──────────┬────────────┬─────────┐
+   │ Angular  │ Spring   │ MySQL 8  │ Prometheus │ Grafana │
+   │ (nginx)  │ Boot API │          │  scrape    │ tableau │
+   │ :4200    │ :8089    │ :3307    │  :9090     │ :3000   │
+   └──────────┴──────────┴──────────┴────────────┴─────────┘
 ```
 
----
-
-## 🧩 Modèle de données
-
-Le projet simule une application de gestion de projets pour une organisation composée d'entreprises, d'équipes et de projets.
-
-| Entité | Description |
+| Outil | Rôle dans le projet |
 |---|---|
-| `Entreprise` | Possède un nom et une adresse, regroupe plusieurs équipes |
-| `Equipe` | Appartient à une entreprise, a un nom et une spécialité, travaille sur plusieurs projets |
-| `Projet` | Sujet de travail partagé entre plusieurs équipes |
-| `ProjetDetaille` | Détails techniques d'un projet : technologie, coût provisoire, date de début |
+| **Vagrant + Ubuntu** | VM reproductible qui héberge Jenkins, SonarQube et Docker |
+| **Git / GitHub** | Gestion du code source, déclenche le pipeline |
+| **Maven** | Build : `clean`, `compile`, `verify`, `package` |
+| **JUnit 5 + Mockito + H2** | 86 tests unitaires (services, contrôleurs, repositories) |
+| **JaCoCo** | Couverture de code (≈ 97 % des lignes), envoyée à SonarQube |
+| **SonarQube** | Analyse statique de la qualité + Quality Gate bloquant |
+| **Jenkins** | Pipeline CI/CD déclaratif (`Jenkinsfile` dans le dépôt) |
+| **Docker / Docker Compose** | Images backend + frontend, déploiement de toute la stack |
+| **Docker Hub** | Registre des images |
+| **Prometheus + Grafana** | Monitoring continu (Actuator / Micrometer) |
 
----
+## 2. Respect de l'énoncé
 
-## ⚙️ Prérequis
-
-Avant de lancer le projet, vérifier que les outils suivants sont installés :
-
-| Outil | Version minimale | Vérification |
+| # | Exigence | Réalisation |
 |---|---|---|
-| Java JDK | 17 | `java -version` |
-| Maven | 3.8+ | `mvn -version` |
-| Node.js | 18+ | `node -v` |
-| npm | 9+ | `npm -v` |
-| Angular CLI | 22+ | `ng version` |
-| MySQL | 8.0+ | `mysql --version` |
+| 1-2 | Récupérer le projet Spring et le faire tourner | Backend Spring Boot 4 (Java 17) + frontend Angular |
+| 3 | Commandes Maven en ligne de commande | `mvn clean / compile / verify / package` (voir §4) |
+| 4 | Commiter sur Git | Ce dépôt |
+| 5 | Lancer Sonar | Stage `SonarQube` + `Quality Gate` |
+| 6 | Jenkins automatise les tâches | `Jenkinsfile` (11 stages) |
+| 7 | Livraison continue Docker (Spring, MySQL) | `backend/Dockerfile`, `docker-compose.yml`, push Docker Hub |
+| 8 | Grafana pour le monitoring | `monitoring/` : Prometheus + dashboard Grafana provisionné |
+| a | Nom du repo `classe-nomEtudiant` | `4SSA1-RayenBenChtila` |
+| b | Nom d'image `nomprenom-classe-nomProjet` | `rayenbenchtila-4ssa1-gestionprojets` (Docker impose les minuscules) |
 
----
+**Améliorations réalisées :** Angular conteneurisé (nginx), déclenchement automatique (pollSCM), vérification post-déploiement (health check), conteneur non-root, rapport JaCoCo archivé dans Jenkins.
 
-## 🗄️ Configuration de la base de données
+## 3. Pipeline Jenkins
 
-Le backend se connecte à une base de données **MySQL**.  
-Les paramètres de connexion se trouvent dans `backend/src/main/resources/application.properties` :
+`Récupération du code → Nettoyage → Compilation → Tests unitaires + JaCoCo → SonarQube → Quality Gate → Génération du JAR → Build images Docker → Déploiement (docker compose) → Vérification du déploiement → Push Docker Hub`
 
-```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/test_db?createDatabaseIfNotExist=true
-spring.datasource.username=root
-spring.datasource.password=root
-spring.jpa.hibernate.ddl-auto=update
-```
+Prérequis Jenkins :
+- Serveur SonarQube nommé `SonarQube` (Administrer Jenkins → System) + webhook SonarQube → `http://<jenkins>:8080/sonarqube-webhook/`
+- Credential `dockerhub` (type *Username with password* : utilisateur Docker Hub + access token)
+- L'utilisateur `jenkins` dans le groupe `docker`
 
-> La base de données `test_db` est créée automatiquement au premier démarrage.  
-> Modifier `username` et `password` selon votre configuration MySQL locale.
-
----
-
-## 🚀 Lancer le projet
-
-### 1. Backend — Spring Boot
+## 4. Lancer en local
 
 ```bash
+# Backend (MySQL local requis)
 cd backend
+mvn clean install        # compile + tests + JaCoCo + JAR
+mvn spring-boot:run      # http://localhost:8080/entreprise/all
 
-# Compiler et lancer
-mvn spring-boot:run
+# Frontend (proxy /api -> localhost:8080)
+cd frontend
+npm install
+ng serve -o              # http://localhost:4200
 ```
 
-Le backend démarre sur **http://localhost:8080**
-
-Pour vérifier : ouvrir `http://localhost:8080/entreprise/all` → doit retourner `[]`
-
-### 2. Frontend — Angular
-
-> Ouvrir un **second terminal** sans fermer celui du backend.
+Toute la stack avec Docker :
 
 ```bash
-cd frontend
-
-# Installer les dépendances (première fois uniquement)
-npm install
-
-# Lancer le serveur de développement
-ng serve -o
+cd backend && mvn package -DskipTests && cd ..
+docker compose up -d --build
 ```
 
-L'application s'ouvre automatiquement sur **http://localhost:4200**
-
----
-
-## 🔌 Endpoints REST disponibles
-
-### Entreprise — `/entreprise`
-| Méthode | URL | Description |
-|---|---|---|
-| GET | `/entreprise/all` | Lister toutes les entreprises |
-| GET | `/entreprise/get/{id}` | Obtenir une entreprise par ID |
-| POST | `/entreprise/add` | Ajouter une entreprise |
-| PUT | `/entreprise/update` | Modifier une entreprise |
-| DELETE | `/entreprise/delete/{id}` | Supprimer une entreprise |
-
-### Equipe — `/equipe`
-| Méthode | URL | Description |
-|---|---|---|
-| GET | `/equipe/all` | Lister toutes les équipes |
-| GET | `/equipe/get/{id}` | Obtenir une équipe par ID |
-| POST | `/equipe/add` | Ajouter une équipe |
-| PUT | `/equipe/update` | Modifier une équipe |
-| DELETE | `/equipe/delete/{id}` | Supprimer une équipe |
-| PUT | `/equipe/assign-entreprise/{equipeId}/{entrepriseId}` | Affecter une équipe à une entreprise |
-| PUT | `/equipe/assign-projet/{equipeId}/{projetId}` | Affecter une équipe à un projet |
-
-### Projet — `/projet`
-| Méthode | URL | Description |
-|---|---|---|
-| GET | `/projet/all` | Lister tous les projets |
-| GET | `/projet/get/{id}` | Obtenir un projet par ID |
-| POST | `/projet/add` | Ajouter un projet |
-| PUT | `/projet/update` | Modifier un projet |
-| DELETE | `/projet/delete/{id}` | Supprimer un projet |
-
-### Projet Détaillé — `/projet-detaille`
-| Méthode | URL | Description |
-|---|---|---|
-| GET | `/projet-detaille/all` | Lister tous les projets détaillés |
-| GET | `/projet-detaille/get/{id}` | Obtenir un projet d��taillé par ID |
-| POST | `/projet-detaille/add` | Ajouter un projet détaillé |
-| PUT | `/projet-detaille/update` | Modifier un projet détaillé |
-| DELETE | `/projet-detaille/delete/{id}` | Supprimer un projet détaillé |
-| PUT | `/projet-detaille/assign-projet/{pdId}/{projetId}` | Affecter à un projet |
-
----
-
-## 🔧 Intégration Jenkins (CI/CD)
-
-Ce projet est conçu pour être intégré dans un pipeline Jenkins. Un `Jenkinsfile` peut être ajouté à la racine du dépôt pour automatiser les étapes suivantes :
-
-```
-Checkout SCM → Build Backend (mvn) → Tests → Build Frontend (npm) → Archive Artifacts
-```
-
-Exemple de pipeline :
-
-```groovy
-pipeline {
-    agent any
-    stages {
-        stage('Checkout') {
-            steps { checkout scm }
-        }
-        stage('Build Backend') {
-            steps {
-                dir('backend') {
-                    sh 'mvn clean package -DskipTests'
-                }
-            }
-        }
-        stage('Test Backend') {
-            steps {
-                dir('backend') {
-                    sh 'mvn test'
-                }
-            }
-        }
-        stage('Build Frontend') {
-            steps {
-                dir('frontend') {
-                    sh 'npm install'
-                    sh 'npm run build'
-                }
-            }
-        }
-        stage('Archive') {
-            steps {
-                archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true
-            }
-        }
-    }
-}
-```
-
----
-
-## 🛠️ Stack technique
-
-| Couche | Technologie |
+| Service | URL (VM) |
 |---|---|
-| Backend | Spring Boot 4.1.0, Spring Data JPA, Spring Web MVC |
-| Base de données | MySQL 8.0 |
-| ORM | Hibernate |
-| Utilitaires | Lombok |
-| Frontend | Angular 22 (Standalone Components) |
-| HTTP Client | Angular HttpClient |
-| Build backend | Apache Maven |
-| Build frontend | npm / Angular CLI |
-| CI/CD | Jenkins |
-| Conteneurisation | Docker *(à venir)* |
+| Application Angular | http://192.168.33.10:4200 |
+| API Spring Boot | http://192.168.33.10:8089/entreprise/all |
+| Métriques | http://192.168.33.10:8089/actuator/prometheus |
+| Prometheus | http://192.168.33.10:9090 |
+| Grafana (admin / admin) | http://192.168.33.10:3000 → dossier *DevOps 4SSA1* |
+| SonarQube | http://192.168.33.10:9000 |
+| Jenkins | http://192.168.33.10:8080 |
 
----
+## 5. Monitoring
 
-## 👤 Auteur
+Spring Boot expose `/actuator/prometheus` (Actuator + Micrometer). Prometheus le collecte toutes les 15 s (`monitoring/prometheus.yml`). Grafana est configuré automatiquement (datasource + dashboard dans `monitoring/grafana/`) et affiche : état de l'application, uptime, requêtes HTTP/s par endpoint, temps de réponse, erreurs 5xx, mémoire JVM, CPU, threads, GC et connexions à la base.
 
-**ESPRIT — UP ASI**  
+## 6. Structure
+
+```
+├── Jenkinsfile                 # Pipeline CI/CD
+├── docker-compose.yml          # MySQL + Spring + Angular + Prometheus + Grafana
+├── backend/                    # API Spring Boot (Maven, Java 17)
+│   ├── Dockerfile
+│   ├── pom.xml                 # + Actuator, Prometheus, JaCoCo
+│   └── src/test/               # 86 tests unitaires
+├── frontend/                   # Angular 22
+│   ├── Dockerfile              # build Node → nginx
+│   └── nginx.conf              # /api -> backend
+└── monitoring/
+    ├── prometheus.yml
+    └── grafana/                # datasource + dashboard provisionnés
+```
+
+## 7. API REST
+
+| Ressource | Endpoints |
+|---|---|
+| `/entreprise` | `GET /all`, `GET /get/{id}`, `POST /add`, `PUT /update`, `DELETE /delete/{id}` |
+| `/equipe` | idem + `PUT /assign-entreprise/{equipeId}/{entrepriseId}`, `PUT /assign-projet/{equipeId}/{projetId}` |
+| `/projet` | `GET /all`, `GET /get/{id}`, `POST /add`, `PUT /update`, `DELETE /delete/{id}` |
+| `/projet-detaille` | idem + `PUT /assign-projet/{pdId}/{projetId}` |
+
+Base du projet fournie par l'enseignant (Alaa RAMI) — chaîne DevOps réalisée par Rayen Ben Chtila.

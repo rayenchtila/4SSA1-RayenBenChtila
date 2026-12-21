@@ -20,6 +20,11 @@ spec:
     metadata:
       labels: { app: backend }
     spec:
+      # Attend que MySQL accepte les connexions avant de démarrer Spring Boot
+      initContainers:
+        - name: wait-for-mysql
+          image: busybox:1.36
+          command: ["sh", "-c", "until nc -z mysql 3306; do echo 'attente MySQL...'; sleep 3; done"]
       containers:
         - name: backend
           image: rayenbenchtila-4ssa1-gestionprojets:latest

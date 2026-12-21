@@ -134,6 +134,27 @@ pipeline {
             }
         }
 
+        stage('Déploiement Kubernetes (Minikube)') {
+            steps {
+                // Orchestration : MySQL + Spring (2 replicas, HPA) + Angular dans le namespace gestionprojets
+                sh '''
+                    minikube status >/dev/null 2>&1 || minikube start --driver=docker --memory=2200 --cpus=2 --addons=metrics-server
+                    for IMG in ${BACKEND_IMAGE} ${FRONTEND_IMAGE}; do
+                        minikube image load $IMG:${IMAGE_TAG}
+                        minikube image load $IMG:latest
+                    done
+                    kubectl apply -f k8s/
+                    kubectl -n gestionprojets set image deployment/backend  backend=${BACKEND_IMAGE}:${IMAGE_TAG}
+                    kubectl -n gestionprojets set image deployment/frontend frontend=${FRONTEND_IMAGE}:${IMAGE_TAG}
+                    kubectl -n gestionprojets rollout status deployment/mysql    --timeout=300s
+                    kubectl -n gestionprojets rollout status deployment/backend  --timeout=400s
+                    kubectl -n gestionprojets rollout status deployment/frontend --timeout=180s
+                    kubectl -n gestionprojets get pods,svc,hpa -o wide
+                    curl -fs http://$(minikube ip):30089/actuator/health | grep -q UP && echo "Kubernetes : application UP"
+                '''
+            }
+        }
+
         stage('Push Docker Hub') {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub',
@@ -166,6 +187,7 @@ pipeline {
             Prometheus  : http://192.168.33.10:9090
             Grafana     : http://192.168.33.10:3000
             SonarQube   : http://192.168.33.10:9000
+            Kubernetes  : http://192.168.33.10:30420 (Angular)  http://192.168.33.10:30089 (API)
             """
         }
         failure {

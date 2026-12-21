@@ -141,14 +141,14 @@ pipeline {
                     minikube status >/dev/null 2>&1 || minikube start --driver=docker --memory=2200 --cpus=2 --addons=metrics-server
                     for IMG in ${BACKEND_IMAGE} ${FRONTEND_IMAGE}; do
                         minikube image load $IMG:${IMAGE_TAG}
-                        minikube image load $IMG:latest
                     done
-                    kubectl apply -f k8s/
-                    kubectl -n gestionprojets set image deployment/backend  backend=${BACKEND_IMAGE}:${IMAGE_TAG}
-                    kubectl -n gestionprojets set image deployment/frontend frontend=${FRONTEND_IMAGE}:${IMAGE_TAG}
+                    # Les manifests contiennent IMAGE_TAG : remplacé par le numéro de build (un seul rollout)
+                    rm -rf k8s-rendered && cp -r k8s k8s-rendered
+                    sed -i "s/:IMAGE_TAG/:${IMAGE_TAG}/" k8s-rendered/*.yaml
+                    kubectl apply -f k8s-rendered/
                     kubectl -n gestionprojets rollout status deployment/mysql    --timeout=300s
-                    kubectl -n gestionprojets rollout status deployment/backend  --timeout=400s
-                    kubectl -n gestionprojets rollout status deployment/frontend --timeout=180s
+                    kubectl -n gestionprojets rollout status deployment/backend  --timeout=900s
+                    kubectl -n gestionprojets rollout status deployment/frontend --timeout=300s
                     kubectl -n gestionprojets get pods,svc,hpa -o wide
                     curl -fs http://$(minikube ip):30089/actuator/health | grep -q UP && echo "Kubernetes : application UP"
                 '''

@@ -13,7 +13,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: rayenbenchtila-4ssa1-gestionprojets-frontend:latest
+          image: rayenbenchtila-4ssa1-gestionprojets-frontend:IMAGE_TAG
           imagePullPolicy: IfNotPresent
           ports: [{ containerPort: 80 }]
           resources:

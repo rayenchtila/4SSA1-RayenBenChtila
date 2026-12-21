@@ -14,6 +14,11 @@ metadata:
   namespace: gestionprojets
 spec:
   replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0          # remplace les pods un par un (VM aux ressources limitées)
+      maxUnavailable: 1
   selector:
     matchLabels: { app: backend }
   template:
@@ -27,7 +32,7 @@ spec:
           command: ["sh", "-c", "until nc -z mysql 3306; do echo 'attente MySQL...'; sleep 3; done"]
       containers:
         - name: backend
-          image: rayenbenchtila-4ssa1-gestionprojets:latest
+          image: rayenbenchtila-4ssa1-gestionprojets:IMAGE_TAG
           imagePullPolicy: IfNotPresent
           ports: [{ containerPort: 8080 }]
           envFrom:
@@ -36,16 +41,20 @@ spec:
             - name: SPRING_DATASOURCE_PASSWORD
               valueFrom: { secretKeyRef: { name: mysql-secret, key: MYSQL_ROOT_PASSWORD } }
           resources:
-            requests: { memory: "256Mi", cpu: "100m" }
-            limits:   { memory: "512Mi" }
+            requests: { memory: "384Mi", cpu: "250m" }
+            limits:   { memory: "640Mi", cpu: "1000m" }
+          # Laisse jusqu'à 5 min au démarrage avant que liveness/readiness prennent le relais
+          startupProbe:
+            httpGet: { path: /actuator/health, port: 8080 }
+            periodSeconds: 10
+            failureThreshold: 30
           readinessProbe:
             httpGet: { path: /actuator/health, port: 8080 }
-            initialDelaySeconds: 30
             periodSeconds: 10
           livenessProbe:
             httpGet: { path: /actuator/health, port: 8080 }
-            initialDelaySeconds: 90
             periodSeconds: 20
+            failureThreshold: 3
 ---
 apiVersion: v1
 kind: Service
@@ -65,7 +74,10 @@ metadata:
 spec:
   scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: backend }
   minReplicas: 2
-  maxReplicas: 4
+  maxReplicas: 3
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 300   # ignore le pic CPU du démarrage de Spring Boot
   metrics:
     - type: Resource
-      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 80 } }

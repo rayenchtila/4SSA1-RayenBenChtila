@@ -16,7 +16,7 @@ Chaîne DevOps complète autour d'une application **Spring Boot + Angular + MySQ
                  ┌──────── Jenkins (VM Ubuntu / Vagrant 192.168.33.10) ────────┐
                  │ Maven clean/compile → Tests JUnit+Mockito → JaCoCo           │
                  │ → SonarQube + Quality Gate → JAR                             │
-                 │ → docker build → docker compose up → health check → push Hub │
+                 │ → docker build → compose up → health check → Minikube → Hub  │
                  └──────────────────────────────────────────────────────────────┘
                               │                                   │
                               ▼                                   ▼
@@ -39,6 +39,7 @@ Chaîne DevOps complète autour d'une application **Spring Boot + Angular + MySQ
 | **Jenkins** | Pipeline CI/CD déclaratif (`Jenkinsfile` dans le dépôt) |
 | **Docker / Docker Compose** | Images backend + frontend, déploiement de toute la stack |
 | **Docker Hub** | Registre des images |
+| **Kubernetes (Minikube)** | Orchestration : MySQL, Spring (2 replicas + HPA), Angular |
 | **Prometheus + Grafana** | Monitoring continu (Actuator / Micrometer) |
 
 ## 2. Respect de l'énoncé
@@ -52,6 +53,7 @@ Chaîne DevOps complète autour d'une application **Spring Boot + Angular + MySQ
 | 6 | Jenkins automatise les tâches | `Jenkinsfile` (11 stages) |
 | 7 | Livraison continue Docker (Spring, MySQL) | `backend/Dockerfile`, `docker-compose.yml`, push Docker Hub |
 | 8 | Grafana pour le monitoring | `monitoring/` : Prometheus + dashboard Grafana provisionné |
+| — | Kubernetes (chapitre 5, évaluation) | `k8s/` + stage *Déploiement Kubernetes (Minikube)* |
 | a | Nom du repo `classe-nomEtudiant` | `4SSA1-RayenBenChtila` |
 | b | Nom d'image `nomprenom-classe-nomProjet` | `rayenbenchtila-4ssa1-gestionprojets` (Docker impose les minuscules) |
 
@@ -59,7 +61,7 @@ Chaîne DevOps complète autour d'une application **Spring Boot + Angular + MySQ
 
 ## 3. Pipeline Jenkins
 
-`Récupération du code → Nettoyage → Compilation → Tests unitaires + JaCoCo → SonarQube → Quality Gate → Génération du JAR → Build images Docker → Déploiement (docker compose) → Vérification du déploiement → Push Docker Hub`
+`Récupération du code → Nettoyage → Compilation → Tests unitaires + JaCoCo → SonarQube → Quality Gate → Génération du JAR → Build images Docker → Déploiement (docker compose) → Vérification du déploiement → Déploiement Kubernetes (Minikube) → Push Docker Hub`
 
 Prérequis Jenkins :
 - Serveur SonarQube nommé `SonarQube` (Administrer Jenkins → System) + webhook SonarQube → `http://<jenkins>:8080/sonarqube-webhook/`
@@ -96,6 +98,8 @@ docker compose up -d --build
 | Grafana (admin / admin) | http://192.168.33.10:3000 → dossier *DevOps 4SSA1* |
 | SonarQube | http://192.168.33.10:9000 |
 | Jenkins | http://192.168.33.10:8080 |
+| Application sur Kubernetes | http://192.168.33.10:30420 |
+| API sur Kubernetes | http://192.168.33.10:30089/entreprise/all |
 
 ## 5. Monitoring
 
@@ -106,6 +110,8 @@ Spring Boot expose `/actuator/prometheus` (Actuator + Micrometer). Prometheus le
 ```
 ├── Jenkinsfile                 # Pipeline CI/CD
 ├── docker-compose.yml          # MySQL + Spring + Angular + Prometheus + Grafana
+├── k8s/                        # Manifests Kubernetes (Minikube)
+├── GUIDE_JURY.md               # Guide de soutenance chapitre par chapitre
 ├── backend/                    # API Spring Boot (Maven, Java 17)
 │   ├── Dockerfile
 │   ├── pom.xml                 # + Actuator, Prometheus, JaCoCo

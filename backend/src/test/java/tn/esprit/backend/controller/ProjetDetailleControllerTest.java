@@ -51,6 +51,19 @@ class ProjetDetailleControllerTest {
     }
 
     @Test
+    @DisplayName("POST /projet-detaille/add keeps the project chosen in the form")
+    void addBindsProjet() throws Exception {
+        when(projetDetailleService.addProjetDetaille(any(ProjetDetaille.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(post("/projet-detaille/add")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"description\":\"API REST\",\"projet\":{\"id\":7}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.projet.id").value(7));
+    }
+
+    @Test
     @DisplayName("POST /projet-detaille/add binds every field, including the ISO date")
     void add() throws Exception {
         when(projetDetailleService.addProjetDetaille(any(ProjetDetaille.class)))

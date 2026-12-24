@@ -33,7 +33,7 @@ Chaîne DevOps complète autour d'une application **Spring Boot + Angular + MySQ
 | **Vagrant + Ubuntu** | VM reproductible qui héberge Jenkins, SonarQube et Docker |
 | **Git / GitHub** | Gestion du code source, déclenche le pipeline |
 | **Maven** | Build : `clean`, `compile`, `verify`, `package` |
-| **JUnit 5 + Mockito + H2** | 86 tests unitaires (services, contrôleurs, repositories) |
+| **JUnit 5 + Mockito + H2** | 87 tests unitaires (services, contrôleurs, repositories) |
 | **JaCoCo** | Couverture de code (≈ 97 % des lignes), envoyée à SonarQube |
 | **SonarQube** | Analyse statique de la qualité + Quality Gate bloquant |
 | **Jenkins** | Pipeline CI/CD déclaratif (`Jenkinsfile` dans le dépôt) |
@@ -115,7 +115,7 @@ Spring Boot expose `/actuator/prometheus` (Actuator + Micrometer). Prometheus le
 ├── backend/                    # API Spring Boot (Maven, Java 17)
 │   ├── Dockerfile
 │   ├── pom.xml                 # + Actuator, Prometheus, JaCoCo
-│   └── src/test/               # 86 tests unitaires
+│   └── src/test/               # 87 tests unitaires
 ├── frontend/                   # Angular 22
 │   ├── Dockerfile              # build Node → nginx
 │   └── nginx.conf              # /api -> backend

@@ -11,7 +11,7 @@
 | **Ch.1 — L'approche DevOps** · Atelier 1 : installation de l'environnement | VM Ubuntu reproductible (Vagrant), outils DevOps installés | `E:\DevOps-Atelier1\Vagrantfile` (Ubuntu 22.04, IP 192.168.33.10, 7 Go RAM, 4 CPU) · `vagrant status` |
 | **Ch.2 — Jenkins & Intégration Continue** · Ateliers 2, 3, 4 (Blue Ocean) | Installer Jenkins, créer des jobs, pipeline déclaratif, Blue Ocean | Jobs `MonPremierJob` (freestyle), `rayen_pipeline` (pipeline simple), `Springboot` (pipeline SCM du projet), vue Blue Ocean |
 | **Ch.3 — Docker & Livraison continue** · Atelier 4 | Dockerfile, Docker Compose Spring + MySQL, build + push dans Jenkins | `backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml`, stages *Build images Docker*, *Déploiement*, *Push Docker Hub* |
-| **Ch.4 — Qualité du code (SonarQube)** · Atelier 5 | Tests, SonarQube en conteneur, intégration Jenkins, Quality Gate | 86 tests JUnit/Mockito, JaCoCo (~97 %), stages *SonarQube* + *Quality Gate* |
+| **Ch.4 — Qualité du code (SonarQube)** · Atelier 5 | Tests, SonarQube en conteneur, intégration Jenkins, Quality Gate | 87 tests JUnit/Mockito, JaCoCo (~97 %), stages *SonarQube* + *Quality Gate* |
 | **Ch.5 — Orchestration (Kubernetes)** · Atelier 7 | Cluster Minikube (driver Docker), architecture control plane / worker, déploiement | `k8s/` (namespace, MySQL + PVC + Secret, backend 2 replicas + HPA, frontend), stage *Déploiement Kubernetes (Minikube)* |
 | **Projet — Monitoring** | Prometheus + Grafana | `monitoring/`, Grafana dossier *DevOps 4SSA1* |
 
@@ -20,7 +20,7 @@
 1. **Récupération du code** — checkout GitHub (`pollSCM` toutes les 5 min = déclenchement automatique)
 2. **Nettoyage** — `mvn clean`
 3. **Compilation** — `mvn compile`
-4. **Tests unitaires + JaCoCo** — `mvn verify` : 86 tests, rapport de couverture
+4. **Tests unitaires + JaCoCo** — `mvn verify` : 87 tests, rapport de couverture
 5. **SonarQube** — analyse statique + import couverture
 6. **Quality Gate** — bloque le pipeline si la qualité est insuffisante
 7. **Génération du JAR** — `mvn package`, JAR archivé

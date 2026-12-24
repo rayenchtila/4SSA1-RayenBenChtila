@@ -95,8 +95,8 @@
 
 ## 6. Avant le passage — checklist
 
-- [ ] Libérer de l'espace sur C: (≥ 40 Go) — le disque de la VM y est stocké
+- [ ] Vérifier l'espace libre sur E: (le disque de la VM est dans `E:\VirtualBox VMs`)
 - [ ] `cd E:\DevOps-Atelier1` puis `vagrant up`
-- [ ] Attendre 3 min : Jenkins (8080), SonarQube (9000), conteneurs et Minikube redémarrent seuls
+- [ ] Démarrer la VM au moins 15 min avant le passage : Jenkins (8080), SonarQube (9000), conteneurs et Minikube redémarrent seuls
 - [ ] Vérifier que le dernier build `Springboot` est vert
 - [ ] Ouvrir les onglets du §3 à l'avance

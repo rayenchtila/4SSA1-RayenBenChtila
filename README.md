@@ -1,6 +1,6 @@
 # Projet DevOps — Gestion des Projets
 
-**Étudiant :** Rayen Ben Chtila — **Classe :** 4SSA1 — **A.U :** 2025-2026
+**Étudiant :** Rayen Ben Chtila — **Classe :** 4SSA1 — **A.U :** 2026-2027
 **Module :** DevOps (ESPRIT) — Travail individuel
 
 Chaîne DevOps complète autour d'une application **Spring Boot + Angular + MySQL**, du code source jusqu'à la livraison continue et la supervision.
@@ -50,7 +50,7 @@ Chaîne DevOps complète autour d'une application **Spring Boot + Angular + MySQ
 | 3 | Commandes Maven en ligne de commande | `mvn clean / compile / verify / package` (voir §4) |
 | 4 | Commiter sur Git | Ce dépôt |
 | 5 | Lancer Sonar | Stage `SonarQube` + `Quality Gate` |
-| 6 | Jenkins automatise les tâches | `Jenkinsfile` (11 stages) |
+| 6 | Jenkins automatise les tâches | `Jenkinsfile` (12 stages) |
 | 7 | Livraison continue Docker (Spring, MySQL) | `backend/Dockerfile`, `docker-compose.yml`, push Docker Hub |
 | 8 | Grafana pour le monitoring | `monitoring/` : Prometheus + dashboard Grafana provisionné |
 | — | Kubernetes (chapitre 5, évaluation) | `k8s/` + stage *Déploiement Kubernetes (Minikube)* |
